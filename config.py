@@ -3,7 +3,7 @@
 import importlib
 
 # Select the active country by changing the string value below.
-ACTIVE_COUNTRY = "Zambia"  # Or "Kenya" "Zambia" "Uganda":
+ACTIVE_COUNTRY = "Uganda"  # Or "Kenya" "Zambia" "Uganda":
 
 if ACTIVE_COUNTRY == "Kenya":
     import config_Kenya
@@ -143,10 +143,9 @@ COL_RWI_ANALYSIS = 'rwi_analysis'
 COL_RES_ELEC_PER_HH_LOG = 'elec_perHH_kWh_log'
 COL_RES_ELEC_PER_HH_KWH_DHS = 'elec_perHH_kWh_DHS'
 COL_RES_ELEC_KWH_METH1 = 'res_elec_kWh_meth1'
-COL_RES_ELEC_KWH_METH2 = 'res_elec_kWh_meth2'
-COL_RES_TOTAL_ELEC_KWH_DHS = 'res_elec_kWh_dhs'
+COL_RES_ELEC_KWH_DHS = 'res_elec_kWh_dhs'
 COL_RES_ELEC_KWH_METH1_SCALED = 'res_elec_kWh_meth1_scaled'
-COL_RES_ELEC_KWH_METH2_SCALED = 'res_elec_kWh_meth2_scaled'
+COL_RES_ELEC_KWH_DHS_SCALED = 'res_elec_kWh_dhs_scaled'
 COL_RES_ELEC_KWH_FINAL = 'res_elec_kWh_final'
 
 COL_SER_BUI = 'serBui'

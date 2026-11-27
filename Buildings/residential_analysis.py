@@ -94,7 +94,7 @@ def calculate_total_residential_electricity(grid_gdf, app_config, total_resident
 
     methods_map = {
         'meth1': {'per_hh_col': "ElecPerHH_kWh_meth1", 'output_col_scaled': app_config.COL_RES_ELEC_KWH_METH1_SCALED, 'raw_total_col': app_config.COL_RES_ELEC_KWH_METH1},
-        'meth2': {'per_hh_col': "ElecPerHH_kWh_meth2", 'output_col_scaled': app_config.COL_RES_ELEC_KWH_METH2_SCALED, 'raw_total_col': app_config.COL_RES_ELEC_KWH_METH2}
+        'meth2': {'per_hh_col': "ElecPerHH_kWh_meth2", 'output_col_scaled': app_config.COL_RES_ELEC_KWH_DHS_SCALED, 'raw_total_col': app_config.COL_RES_ELEC_KWH_DHS}
     }
 
     results_beforescaling_summary = {}

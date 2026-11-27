@@ -336,15 +336,15 @@ def estimate_electricity_rwi_link(grid_gdf, app_config):
     grid_with_predictions = train_and_predict_consumption(grid_gdf, final_clusters_df, app_config, k_neighbors=11)
 
     # --- Step 5: Final Calculation and Output ---
-    grid_with_predictions[app_config.COL_RES_TOTAL_ELEC_KWH_DHS] = (
+    grid_with_predictions[app_config.COL_RES_ELEC_KWH_DHS] = (
         grid_with_predictions[app_config.COL_RES_ELEC_PER_HH_KWH_DHS] * grid_with_predictions[app_config.COL_HH_WITH_ACCESS]
     )
 
     print("\n--- 5. Final Results ---")
-    total_gwh = grid_with_predictions[app_config.COL_RES_TOTAL_ELEC_KWH_DHS].sum() / 1e6
+    total_gwh = grid_with_predictions[app_config.COL_RES_ELEC_KWH_DHS].sum() / 1e6
     print(f"Prediction complete. Total predicted consumption for the country: {total_gwh:,.2f} GWh")
     # Group by the location type and sum the predicted energy for each group
-    consumption_by_type = grid_with_predictions.groupby(app_config.COL_LOC_ASSESSED)[app_config.COL_RES_TOTAL_ELEC_KWH_DHS].sum()
+    consumption_by_type = grid_with_predictions.groupby(app_config.COL_LOC_ASSESSED)[app_config.COL_RES_ELEC_KWH_DHS].sum()
     # Get urban and rural totals (using .get() for safety in case a category is missing)
     urban_kwh = consumption_by_type.get('urban', 0)
     rural_kwh = consumption_by_type.get('rural', 0)

@@ -12,8 +12,8 @@ DEFAULT_COLUMNS_TO_KEEP = [
     'pop_total',
     'HHwithAccess',
     'total_employee',
-    'res_elec_kWh_meth2',
-    'res_elec_kWh_meth2_scaled',
+    'res_elec_kWh_dhs',
+    'res_elec_kWh_dhs_scaled',
     'ser_elec_kWh_final',
     'ind_elec_GWh',
 ]
