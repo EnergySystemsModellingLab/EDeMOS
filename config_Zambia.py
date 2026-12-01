@@ -18,8 +18,8 @@ YEAR = 2019 # year of analysis
 # COORDINATE REFERENCE SYSTEMS
 # -----------------------------------------------------------------------------
 CRS_WGS84 = CRS("EPSG:4326") # Original WGS84 coordinate system
-CRS_PROJ = CRS("EPSG:32736") # Projection system for the selected country - see http://epsg.io/ for more info
-TARGET_CRS_METERS = "EPSG:32735" # Used for grid line buffering (UTM Zone 35S)
+CRS_PROJ = CRS("EPSG:32736") # Projection system for the selected country (UTM Zone 36S) - see http://epsg.io/ for more info
+TARGET_CRS_METERS = "EPSG:32736" # Used for grid line buffering (UTM Zone 36S)
 
 # -----------------------------------------------------------------------------
 # PARAMETERS - HEXAGONS
