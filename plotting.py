@@ -101,9 +101,10 @@ def plot_sector_consumption_map(grid_gdf, col_to_plot, app_config, admin_gdf_par
     if admin_gdf_param is not None: admin_gdf_param.to_crs(grid_gdf.crs).plot(ax=ax, edgecolor='grey', facecolor='None', alpha=0.6)
     if region_gdf_param is not None: region_gdf_param.to_crs(grid_gdf.crs).plot(ax=ax, edgecolor='grey', facecolor='None', alpha=0.2)
     if lines_gdf is not None:
-        lines_gdf = lines_gdf.to_crs(admin_gdf_param.crs)
-        lines_gdf = gpd.clip(lines_gdf, admin_gdf_param)
-        lines_gdf.plot(ax=ax, edgecolor='purple', color='purple', alpha=0.4)
+        lines_plot = lines_gdf[['geometry']].to_crs(admin_gdf_param.crs)
+        l_minx, l_miny, l_maxx, l_maxy = admin_gdf_param.total_bounds
+        lines_plot = lines_plot.cx[l_minx:l_maxx, l_miny:l_maxy]
+        lines_plot.plot(ax=ax, edgecolor='purple', color='purple', alpha=0.4)
 
     ax.set_aspect('equal', 'box')
     plt.rcParams.update({'font.size': 12})
