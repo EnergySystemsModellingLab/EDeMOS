@@ -69,12 +69,33 @@ else:
 
     size = config.HEX_SIZE ## resolution info here https://h3geo.org/docs/core-library/restable
     hexagons_unclipped = feat(admin_gdf_buffered, size)
-    print("Clipping hexagons and attaching region attributes...")
-    hexagons = gpd.sjoin(hexagons_unclipped,  region_gdf[[config.ADMIN_REGION_COLUMN_NAME, "geometry"]], how="inner", predicate="intersects")
-    hexagons = hexagons.drop(columns=['index_right'])
-    hexagons = hexagons.drop(columns=['index'])
-    hexagons = hexagons.drop_duplicates(subset='h3_index').reset_index(drop=True)
-    hexagons['id'] = range(1, len(hexagons)+1)
+    print("Clipping hexagons and attaching region attributes (prioritizing land and largest overlap)...")
+    reg_cols = [config.ADMIN_REGION_COLUMN_NAME, "geometry"]
+    if "ENGTYPE_1" in region_gdf.columns:
+        reg_cols.append("ENGTYPE_1")
+    hex_proj = hexagons_unclipped.to_crs(config.CRS_PROJ)
+    reg_proj = region_gdf[reg_cols].to_crs(config.CRS_PROJ)
+    joined = gpd.sjoin(hex_proj, reg_proj, how="inner", predicate="intersects").reset_index(drop=True)
+    # Compute exact overlap area only for hexagons intersecting multiple admin polygons
+    joined["_overlap_area"] = 1.0
+    multi_mask = joined.duplicated(subset="h3_index", keep=False)
+    if multi_mask.any():
+        matched_reg_gs = gpd.GeoSeries(
+            reg_proj.geometry.loc[joined.loc[multi_mask, "index_right"].values].values,
+            index=joined.index[multi_mask],
+            crs=joined.crs,
+        )
+        joined.loc[multi_mask, "_overlap_area"] = joined.loc[multi_mask, "geometry"].intersection(matched_reg_gs, align=False).area
+    if "ENGTYPE_1" in joined.columns:
+        joined["_is_water"] = joined["ENGTYPE_1"].astype(str).str.lower().eq("water body")
+    else:
+        joined["_is_water"] = False
+    # Prefer land polygons over water bodies, then largest overlap area
+    joined = joined.sort_values(["_is_water", "_overlap_area"], ascending=[True, False])
+    joined = joined.drop_duplicates(subset="h3_index", keep="first").reset_index(drop=True)
+    drop_cols = [c for c in ["index_right", "index", "ENGTYPE_1", "_overlap_area", "_is_water"] if c in joined.columns]
+    hexagons = joined.drop(columns=drop_cols).to_crs(original_crs)
+    hexagons["id"] = range(1, len(hexagons) + 1)
     print(hexagons.columns)
 
     def plot_and_save_map(hexagons, admin_gdf, region_gdf):
