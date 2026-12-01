@@ -103,7 +103,7 @@ DHS_WORKING_POP_SHARE_CSV = DHS_FOLDER / f'pop15-49_share_{COUNTRY}.csv'
 # -----------------------------------------------------------------------------
 # DHS FILES PARAMETERS
 # -----------------------------------------------------------------------------
-DHS_HH_SURVEY_FILE = 'UGHR91DT/UGHR91FL'
+DHS_HH_SURVEY_FILE = 'UGHR7IDT/UGHR7IFL'
 DHS_SERVICES_SURVEY_FILE = 'UGIR7BDT/UGIR7BFL'
 
 # Households labels
@@ -183,7 +183,7 @@ UN_ENERGY_YEAR = YEAR
 
 # Residential demand parameters
 THRESHOLD_ELEC_ACCESS_URBAN = 0.2
-THRESHOLD_ELEC_ACCESS_RURAL = 0.35
+THRESHOLD_ELEC_ACCESS_RURAL = 0.65
 MV_LINES_BUFFER_DIST = 500 # meters
 HV_LINES_BUFFER_DIST = 500 # meters
 CORRECTION_FACTOR_URBAN_HH_ACCESS = 1 # For HHwithAccess_urb calculation
