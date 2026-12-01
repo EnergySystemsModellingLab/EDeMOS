@@ -9,6 +9,9 @@ Buildings/cache
 Buildings/__pycache__
 Buildings/Data/*
 !Buildings/Data/appliance_energy_use.csv
+!Buildings/Data/appliance_energy_use_Kenya.csv
+!Buildings/Data/appliance_energy_use_Uganda.csv
+!Buildings/Data/appliance_energy_use_Zambia.csv
 Buildings/Figures/*
 Buildings/Archives/*
 Buildings/Outputs/*
@@ -19,3 +22,5 @@ convert_crs.py
 .DS_Store
 **/.DS_Store
 config_sensitivityAnalysisZambia/*
+Biblio/*
+scratch/*

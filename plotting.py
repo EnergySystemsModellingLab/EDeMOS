@@ -37,20 +37,31 @@ def plot_sector_consumption_map(grid_gdf, col_to_plot, app_config, admin_gdf_par
 
     # Create a series of only the positive values from the column
     positive_values = grid_display[col_to_plot][grid_display[col_to_plot] > 0]
-    data_min = positive_values.min()
-    data_max = positive_values.max()
+    if positive_values.empty:
+        print(f"Notice: No positive values found in '{col_to_plot}' for {sector_name}. Plotting zero/baseline map.")
+        norm = None
+        legend_kwds = {"label": sector_name + " Consumption (" + unit_label + ")"}
+    else:
+        data_min = positive_values.min()
+        data_max = positive_values.max()
 
-    # --- Extend the normalization range to the nearest powers of 10 ---
-    # This ensures the colorbar has a clean, readable range (e.g., 10, 100, 1000)
-    log_min_power = np.floor(np.log10(data_min))
-    log_max_power = np.ceil(np.log10(data_max))
+        # --- Extend the normalization range to the nearest powers of 10 ---
+        # This ensures the colorbar has a clean, readable range (e.g., 10, 100, 1000)
+        log_min_power = np.floor(np.log10(data_min))
+        log_max_power = np.ceil(np.log10(data_max))
 
-    # Define the new vmin and vmax for the colormap normalization
-    norm_vmin = 10**log_min_power
-    norm_vmax = 10**log_max_power
+        # Define the new vmin and vmax for the colormap normalization
+        norm_vmin = 10**log_min_power
+        norm_vmax = 10**log_max_power
 
-    # Generate ticks for every power of 10 in the new, extended range
-    ticks = [10**i for i in range(int(log_min_power), int(log_max_power) + 1)]
+        # Generate ticks for every power of 10 in the new, extended range
+        ticks = [10**i for i in range(int(log_min_power), int(log_max_power) + 1)]
+
+        norm = colors.LogNorm(vmin=norm_vmin, vmax=norm_vmax)
+        legend_kwds = {
+            "label": sector_name + " Consumption (" + unit_label + ")",
+            "ticks": ticks,
+        }
 
     plot_kwargs = {
         "ax": ax,
@@ -58,11 +69,8 @@ def plot_sector_consumption_map(grid_gdf, col_to_plot, app_config, admin_gdf_par
         "cmap": "Reds",
         "legend": True,
         "alpha": 0.9,
-        "norm": colors.LogNorm(vmin=norm_vmin, vmax=norm_vmax),
-        "legend_kwds": {
-            "label": sector_name + " Consumption (" + unit_label + ")",
-            "ticks": ticks,
-        }
+        "norm": norm,
+        "legend_kwds": legend_kwds
     }
 
     # Sort to ensure highest values are plotted on top if there is overlap
@@ -93,9 +101,10 @@ def plot_sector_consumption_map(grid_gdf, col_to_plot, app_config, admin_gdf_par
     if admin_gdf_param is not None: admin_gdf_param.to_crs(grid_gdf.crs).plot(ax=ax, edgecolor='grey', facecolor='None', alpha=0.6)
     if region_gdf_param is not None: region_gdf_param.to_crs(grid_gdf.crs).plot(ax=ax, edgecolor='grey', facecolor='None', alpha=0.2)
     if lines_gdf is not None:
-        lines_gdf = lines_gdf.to_crs(admin_gdf_param.crs)
-        lines_gdf = gpd.clip(lines_gdf, admin_gdf_param)
-        lines_gdf.plot(ax=ax, edgecolor='purple', color='purple', alpha=0.4)
+        lines_plot = lines_gdf[['geometry']].to_crs(admin_gdf_param.crs)
+        l_minx, l_miny, l_maxx, l_maxy = admin_gdf_param.total_bounds
+        lines_plot = lines_plot.cx[l_minx:l_maxx, l_miny:l_maxy]
+        lines_plot.plot(ax=ax, edgecolor='purple', color='purple', alpha=0.4)
 
     ax.set_aspect('equal', 'box')
     plt.rcParams.update({'font.size': 12})
@@ -108,10 +117,14 @@ def plot_sector_consumption_map(grid_gdf, col_to_plot, app_config, admin_gdf_par
         ax.set_title(f'{sector_name} Electricity Consumption in {region_title} ({unit_label})')
 
     # Scalebar
-    points = gpd.GeoSeries([Point(-73.5, 40.5), Point(-74.5, 40.5)], crs=app_config.CRS_WGS84)  # Geographic WGS 84 - degrees
-    points = points.to_crs(32619)  # Projected WGS 84 - meters
-    distance_meters = points[0].distance(points[1])
-    # distance_meters = points.iloc[0].distance(points.iloc[1])
+    ref_gdf = admin_gdf_param if admin_gdf_param is not None else grid_gdf
+    ref_wgs84 = ref_gdf.to_crs(app_config.CRS_WGS84)
+    minx, miny, maxx, maxy = ref_wgs84.total_bounds
+    center_lon = (minx + maxx) / 2.0
+    center_lat = (miny + maxy) / 2.0
+    points = gpd.GeoSeries([Point(center_lon, center_lat), Point(center_lon + 1.0, center_lat)], crs=app_config.CRS_WGS84)
+    points = points.to_crs(app_config.CRS_PROJ)
+    distance_meters = points.iloc[0].distance(points.iloc[1])
     scalebar = ScaleBar(distance_meters, dimension="si-length", location='lower left', length_fraction=0.1, width_fraction=0.001, units='m', color='black')
     ax.add_artist(scalebar)
 
@@ -185,7 +198,7 @@ def plot_mining_process_breakdown(app_config):
 
     # Add a donut hole (optional, looks modern)
     centre_circle = plt.Circle((0,0),0.70,fc='white')
-    fig.gca().add_artist(centre_circle)
+    ax.add_artist(centre_circle)
 
     # 6. Add Legend and Title
     ax.legend(wedges, labels,

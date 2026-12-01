@@ -18,8 +18,8 @@ YEAR = 2019 # year of analysis
 # COORDINATE REFERENCE SYSTEMS
 # -----------------------------------------------------------------------------
 CRS_WGS84 = CRS("EPSG:4326") # Original WGS84 coordinate system
-CRS_PROJ = CRS("EPSG:32736") # Projection system for the selected country - see http://epsg.io/ for more info
-TARGET_CRS_METERS = "EPSG:32735" # Used for grid line buffering (UTM Zone 35S)
+CRS_PROJ = CRS("EPSG:32736") # Projection system for the selected country (UTM Zone 36S) - see http://epsg.io/ for more info
+TARGET_CRS_METERS = "EPSG:32736" # Used for grid line buffering (UTM Zone 36S)
 
 # -----------------------------------------------------------------------------
 # PARAMETERS - HEXAGONS
@@ -124,6 +124,7 @@ DHS_SERVICES_SURVEY_FILE = 'ZMIR71DT/ZMIR71FL'
 # label variable sh121k   "Air conditioner"
 # label variable sh121l   "Generator"
 # label variable sh121m   "Microwave"
+# label variable sh121n   "Geyser (water heater)"
 #label variable hv270       "Wealth index combined"
 #label variable hv270a      "Wealth index for urban/rural"
 #label variable hv271       "Wealth index factor score combined (5 decimals)"
@@ -134,7 +135,7 @@ DHS_SERVICES_SURVEY_FILE = 'ZMIR71DT/ZMIR71FL'
 # label variable hv212    "Has car/truck"
 # label variable hv226    "Type of cooking fuel"
 labels_hh = ['hv001', 'hv005','hv009', 'hv022', 'hv023', 'hv024', 'hv025', 'hv206', 'hv207', 'hv208', 'hv209', 'hv243a',
-             'hv243e', 'sh121f', 'sh121j', 'sh121k', 'sh121l', 'sh121m',
+             'hv243e', 'sh121f', 'sh121j', 'sh121k', 'sh121l', 'sh121m', 'sh121n',
              'hv270', 'hv270a', 'hv271', 'hv271a',
              'hv201', 'hv205', 'hv211', 'hv212', 'hv226',
              ]
@@ -152,6 +153,7 @@ DHS_SURVEY_HH_old_to_new_names = {
     "Air conditioner": "Air conditioner",
     "Generator": "Generator",
     "Microwave": "Microwave",
+    "Geyser (water heater)": "Geyser",
 }
 
 # DHS Input Columns
@@ -163,8 +165,8 @@ DHS_URBAN_RURAL = "Type of place of residence"
 DHS_PROVINCE = "Province"
 
 
-APPLIANCE_ELECTRICITY_CONS = 'appliance_energy_use.csv'
-TIER = np.array([0, 0, 0, 1, 2, 2, 3, 4])
+APPLIANCE_ELECTRICITY_CONS = 'appliance_energy_use_Zambia.csv'
+TIER = np.array([0, 0, 0, 1, 2, 2, 2, 3, 4, 4, 4]) # 11 appliances matching appliance_energy_use_Zambia.csv (Electric stove & Geyser = Tier 5)
 
 # -----------------------------------------------------------------------------
 # PARAMETERS ENERGY BALANCE
@@ -179,7 +181,7 @@ UN_ENERGY_YEAR = YEAR
 
 # Residential demand parameters
 THRESHOLD_ELEC_ACCESS_URBAN = 0.9
-THRESHOLD_ELEC_ACCESS_RURAL = 0.3
+THRESHOLD_ELEC_ACCESS_RURAL = 0.9 # Calibrated to NEAS 2023 Grid (7.6% rural, 34.0% nat) & DHS 2018 (8.4% rural, 34.2% nat)
 MV_LINES_BUFFER_DIST = 500 # meters
 HV_LINES_BUFFER_DIST = 500 # meters
 CORRECTION_FACTOR_URBAN_HH_ACCESS = 0.75 #0.75 # For HHwithAccess_urb calculation
@@ -189,7 +191,7 @@ NB_OF_HH_PER_RES_BUILDING_RURAL = 1.0
 
 # Residential energy per HH - Method 1 (Logistic RWI)
 LOGISTIC_E_THRESHOLD = 4656 # kWh, adjust to country
-LOGISTIC_ALPHA_DERIVATION_THRESHOLD = 0.1 # set so that E_HH = 7kWh for lowest tier
+LOGISTIC_ALPHA_DERIVATION_THRESHOLD = 7.0 # set so that E_HH = 7kWh for lowest tier
 # alpha = E_threshold / 0.1 - 1. This implies a specific low energy value.
 # To get E_HH = 7kWh when rwi_norm is low (exp term ~1), E_threshold / (1+alpha) = 7.
 # For now, will keep E_threshold and how alpha is derived from it.

@@ -241,7 +241,7 @@ def extract_pop_raster_data(grid_gdf, app_config, processing_raster_func, conver
     print(grid_gdf.crs)
     # Column renaming based on how processing_raster forms column names (prefix + method)
     rename_map = {
-        f"population{DEFAULT_RASTER_METHOD_BUILDINGS}": app_config.COL_POPULATION_WP,
+        f"population{DEFAULT_RASTER_METHOD_POP}": app_config.COL_POPULATION_WP,
     }
 
     # Filter out renames for columns not actually present
@@ -288,8 +288,10 @@ def load_rwi_data(grid_gdf, app_config):
     if grid_gdf.crs != rwi_gdf.crs:
         print(f"Original hexagon CRS: {grid_gdf.crs}")
         print(f"RWI points CRS: {rwi_gdf.crs}")
-        print("CRS do not match! Error in the workflow!")
-        exit()
+        raise ValueError(
+            f"Coordinate Reference System (CRS) mismatch: "
+            f"Original hexagon CRS is {grid_gdf.crs}, but RWI points CRS is {rwi_gdf.crs}."
+        )
 
     # --- 4. STEP 1: STANDARD SPATIAL JOIN (for points inside hexagons) ---
     print("Step 1: Performing standard spatial join for points inside hexagons...")
@@ -318,8 +320,7 @@ def load_rwi_data(grid_gdf, app_config):
             how="left"
         )
     else:
-        print("No RWI points were found within any hexagons. Cannot aggregate.")
-        exit()
+        raise ValueError("No RWI points were found within any hexagons. Cannot aggregate.")
 
     num_empty = hex_grid_with_rwi['rwi_mean'].isna().sum()
     print(f"Step 1 Complete. {num_empty} hexagons are still empty.")
@@ -371,7 +372,7 @@ def load_rwi_data(grid_gdf, app_config):
     ax.set_title('Mean RWI per Hexagon (with Nearest Neighbor Fill)', fontdict={'fontsize': '16', 'fontweight': '3'})
     ax.set_xlabel('Longitude')
     ax.set_ylabel('Latitude')
-    plt.show()
+    plt.close()
 
     investigation=False
     if investigation == True:
@@ -419,7 +420,7 @@ def load_rwi_data(grid_gdf, app_config):
             ax.set_xlabel('Longitude')
             ax.set_ylabel('Latitude')
             plt.legend()
-            plt.show()
+            plt.close()
 
         else:
             print("No unjoined points were found.")
@@ -508,7 +509,10 @@ def load_census_data(app_config):
         # National census data
         national_census_path = os.path.join(app_config.RESIDENTIAL_DATA_PATH, app_config.CENSUS_NATIONAL_CSV)
         df_censusdata = pd.read_csv(national_census_path)
-        data_HH = df_censusdata[['HH_urban', 'HH_rural','size_HH_urban', 'size_HH_rural']]
+        for c in ['HH_urban', 'HH_rural', 'size_HH_urban', 'size_HH_rural']:
+            if c in df_censusdata.columns and df_censusdata[c].dtype == object:
+                df_censusdata[c] = df_censusdata[c].astype(str).str.replace(',', '').astype(float)
+        data_HH = df_censusdata[['HH_urban', 'HH_rural','size_HH_urban', 'size_HH_rural']].astype(float)
         print(f"National census data loaded: {df_censusdata.shape}")
     df_censusdata.set_index('region', inplace=True)
     # return df_censusdata, data_HH

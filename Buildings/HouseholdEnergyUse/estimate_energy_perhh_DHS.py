@@ -18,6 +18,41 @@ def compute_energy_perhh_dhs(app_config, elas=0.4,nominal_household_size=4):
     data = read_csv(app_config.DHS_HOUSEHOLD_DATA_CSV)
     number_hh = data.shape[0]
     print('Read data on', number_hh, 'survey households')
+
+    # Synthesize or initialize any missing appliances required by the appliance matrix
+    for app in appliance:
+        if app not in data.columns:
+            if app == 'Air conditioner / Water heater':
+                print("Deriving synthetic 'Air conditioner / Water heater' bundle for highest-wealth households...")
+                has_elec = (data['Electricity'] == 1) if 'Electricity' in data.columns else False
+                is_richest = (data['Wealth index combined'].astype(str).str.lower() == 'richest') if 'Wealth index combined' in data.columns else False
+                has_fridge = (data['Refrigerator'] == 1) if 'Refrigerator' in data.columns else False
+                has_micro = (data['Microwave'] == 1) if 'Microwave' in data.columns else False
+                has_comp = (data['Computer'] == 1) if 'Computer' in data.columns else False
+                has_car = (data['Has car/truck'].astype(str).str.lower() == 'yes') if 'Has car/truck' in data.columns else False
+
+                data['Air conditioner / Water heater'] = (
+                    has_elec & is_richest & has_fridge & (has_micro | has_comp | has_car)
+                ).astype(int)
+                print(f"Allocated synthetic bundle to {data['Air conditioner / Water heater'].sum()} high-wealth households.")
+            elif app == 'Electric stove':
+                print("Deriving 'Electric stove' from Type of cooking fuel...")
+                has_elec = (data['Electricity'] == 1) if 'Electricity' in data.columns else False
+                has_cook_elec = (data['Type of cooking fuel'].astype(str).str.lower() == 'electricity') if 'Type of cooking fuel' in data.columns else False
+                data['Electric stove'] = (has_elec & has_cook_elec).astype(int)
+                print(f"Allocated 'Electric stove' to {data['Electric stove'].sum()} households.")
+            elif app == 'Water heater':
+                print("Deriving synthetic 'Water heater' for urban high-wealth households with piped water...")
+                has_elec = (data['Electricity'] == 1) if 'Electricity' in data.columns else False
+                is_urban = (data['Type of place of residence'].astype(str).str.lower() == 'urban') if 'Type of place of residence' in data.columns else False
+                is_wealthy = (data['Wealth index combined'].astype(str).str.lower().isin(['richest', 'richer'])) if 'Wealth index combined' in data.columns else False
+                has_piped = (data['Source of drinking water'].astype(str).str.lower().str.contains('piped')) if 'Source of drinking water' in data.columns else False
+                data['Water heater'] = (has_elec & is_urban & is_wealthy & has_piped).astype(int)
+                print(f"Allocated synthetic 'Water heater' to {data['Water heater'].sum()} urban households.")
+            else:
+                print(f"Warning: Appliance '{app}' not found in survey data. Initializing to 0.")
+                data[app] = 0
+
     # Read columns into 2d array on appliance usage
     appliance_use = data[appliance].to_numpy(int)
     household_size = data['Number of household members']
@@ -26,7 +61,7 @@ def compute_energy_perhh_dhs(app_config, elas=0.4,nominal_household_size=4):
     energy_use = np.zeros(number_hh)
 
     # Create array to give the mapping between appliance usage and tier
-    tier = np.array([0, 0, 0, 1, 2, 2, 2, 3, 4])
+    tier = getattr(app_config, 'TIER', np.array([0, 0, 0, 1, 2, 2, 2, 3, 4]))
 
     # Create filter to avoid including houses that don't even have electricity
     has_electricity = appliance_use[:, 0] > 0
@@ -64,12 +99,12 @@ def compute_energy_perhh_dhs(app_config, elas=0.4,nominal_household_size=4):
     # Define rules here. The code will process them from the highest tier to the lowest.
     # A household will only be assigned the first (highest-tier) rule it matches.
     override_rules = [
-        {'column': 'Source of drinking water', 'value': 'bottled water', 'tier': 4},
+        # {'column': 'Source of drinking water', 'value': 'bottled water', 'tier': 4},
         # {'column': 'Source of drinking water', 'value': 'piped to yard/plot', 'tier': 3},
         {'column': 'Source of drinking water', 'value': 'piped into dwelling', 'tier': 4},
         {'column': 'Type of toilet facility', 'value': 'flush to septic tank', 'tier': 3},
         {'column': 'Type of toilet facility', 'value': 'flush to piped sewer system', 'tier': 3},
-        {'column': 'Has motorcycle/scooter', 'value': 'yes', 'tier': 3},
+        # {'column': 'Has motorcycle/scooter', 'value': 'yes', 'tier': 3},
         {'column': 'Has car/truck', 'value': 'yes', 'tier': 5},
         # {'column': 'Type of cooking fuel', 'value': 'electricity', 'tier': 5},
 
